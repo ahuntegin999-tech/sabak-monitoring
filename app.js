@@ -768,10 +768,17 @@ async function loadCabinet() {
   }
   $('passwordRecoveryCard').classList.add('hidden');
   $('cabinetLoginCard').classList.toggle('hidden',signedIn);
-  $('cabinetDashboard').classList.toggle('hidden',!signedIn);
+  $('cabinetDashboard').classList.add('hidden');
   $('teacherAccountLinkPanel').classList.toggle('hidden',!signedIn);
   if (!signedIn) return;
-  await loadTeacherAccountLink();
+  const profileResult = await client.rpc('get_my_teacher_profile');
+  const profile = Array.isArray(profileResult.data) ? profileResult.data[0] : profileResult.data;
+  if (profileResult.error || !profile || profile.is_active !== true) {
+    await loadTeacherAccountLink();
+    return;
+  }
+  $('teacherAccountLinkPanel').classList.add('hidden');
+  $('cabinetDashboard').classList.remove('hidden');
   $('cabinetStatus').textContent = 'Талдоолор жүктөлүүдө...';
   $('cabinetReviews').replaceChildren();
   cabinetPdfReviews = [];
@@ -931,70 +938,50 @@ $('teacherManageForm').onsubmit = async e => {
 
 
 // Катталуу жана мугалимдин профилине байланыштыруу.
+function chooseAuth(mode) {
+  $('registerPanel').classList.toggle('hidden',mode !== 'register');
+  $('loginPanel').classList.toggle('hidden',mode !== 'login');
+}
+$('chooseRegister').onclick = () => chooseAuth('register');
+$('chooseLogin').onclick = () => chooseAuth('login');
+let signupBusy = false, signupEmail = '', resendAfter = 0;
+$('getSignupCode').onclick = async () => {
+  const form = $('teacherSignupForm'), status = $('teacherSignupStatus');
+  const email = form.elements.email.value.trim(), password = form.elements.password.value;
+  if (!form.elements.email.reportValidity() || !form.elements.password.reportValidity() || signupBusy || !client) return;
+  if (Date.now() < resendAfter) { status.textContent = 'Кодду кайра жөнөтүү үчүн 60 секунд күтүңүз.'; return; }
+  signupBusy = true; $('getSignupCode').disabled = true;
+  try {
+    const redirect = location.protocol === 'file:' ? undefined : location.origin + location.pathname;
+    const result = signupEmail === email
+      ? await client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirect}})
+      : await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});
+    if (result.error) throw result.error;
+    if (result.data?.session) { await client.auth.signOut(); throw new Error('Email confirmation must be enabled'); }
+    signupEmail = email; resendAfter = Date.now()+60000;
+    form.elements.email.readOnly = true; form.elements.password.readOnly = true;
+    status.textContent = 'Почтаңызды жана Спам папкасын текшериңиз.';
+    $('signupOtpCode').focus();
+  } catch(error) { status.textContent = 'Код жөнөтүү катасы: ' + error.message; }
+  finally { signupBusy = false; $('getSignupCode').disabled = false; }
+};
 $('teacherSignupForm').onsubmit = async event => {
   event.preventDefault();
-  const status = $('teacherSignupStatus'); status.textContent = '';
-  if (!client) { status.textContent = 'Supabase конфигурациясы жок.'; return; }
-  const button = event.target.querySelector('button'); button.disabled = true;
-  try {
-    const form = new FormData(event.target);
-    const {data,error} = await client.auth.signUp({
-      email:String(form.get('email')).trim(),password:String(form.get('password')),
-      options:{emailRedirectTo:window.location.origin + window.location.pathname}
-    });
-    if (error) throw error;
-    event.target.reset();
-    status.textContent = data.session
-      ? 'Катталдыңыз. Мектепти жана аты-жөнүңүздү тандап арыз жөнөтүңүз.'
-      : 'Почтаңызга келген кодду же ырастоо шилтемесин текшериңиз.';
-    if (data.session) { await checkSession(); await loadCabinet(); await updateTestModeAccess(); await updateSurveyAccess(); } else { openSignupOtp(String(form.get('email')).trim()); }
-  } catch(error) { status.textContent = 'Каттоо катасы: ' + error.message; }
-  finally { button.disabled = false; }
-};
-// Email OTP: existing password login and approval RPC remain unchanged.
-function openSignupOtp(email) {
-  if (email) $('signupOtpEmail').value = email;
-  $('signupOtpPanel').classList.remove('hidden');
-  $('signupOtpCode').focus();
-}
-$('signupOtpOpen').onclick = () => openSignupOtp($('teacherSignupForm').elements.email.value.trim());
-let otpBusy = false;
-let otpResendAfter = 0;
-$('signupOtpForm').onsubmit = async event => {
-  event.preventDefault();
-  if (!client || otpBusy) return;
-  const status = $('signupOtpStatus');
-  const email = $('signupOtpEmail').value.trim();
-  const token = $('signupOtpCode').value.trim();
+  if (!client || signupBusy) return;
+  const form = event.target, status = $('teacherSignupStatus');
+  const email = form.elements.email.value.trim(), token = $('signupOtpCode').value.trim();
   if (!/^[0-9]{6}$/.test(token)) return;
-  otpBusy = true;
-  const button = event.target.querySelector('button'); button.disabled = true;
+  signupBusy = true; $('finishSignup').disabled = true;
   try {
     const {data,error} = await client.auth.verifyOtp({email,token,type:'email'});
     if (error) throw error;
     if (!data.session) throw new Error('Session missing');
-    event.target.reset();
-    $('signupOtpPanel').classList.add('hidden');
-    $('teacherSignupForm').reset();
+    form.reset(); form.elements.email.readOnly = false; form.elements.password.readOnly = false; signupEmail = ''; resendAfter = 0;
     await checkSession(); await loadCabinet(); await updateTestModeAccess(); await updateSurveyAccess();
   } catch(error) { status.textContent = 'Кодду ырастоо катасы: ' + error.message; }
-  finally { otpBusy = false; button.disabled = false; }
+  finally { signupBusy = false; $('finishSignup').disabled = false; }
 };
-$('signupOtpResend').onclick = async () => {
-  if (!client || otpBusy) return;
-  const status = $('signupOtpStatus');
-  const input = $('signupOtpEmail');
-  if (!input.reportValidity()) return;
-  if (Date.now() < otpResendAfter) { status.textContent = 'Кодду кайра жөнөтүү үчүн 60 секунд күтүңүз.'; return; }
-  otpBusy = true; const button = $('signupOtpResend'); button.disabled = true;
-  try {
-    const {error} = await client.auth.resend({type:'signup',email:input.value.trim(),options:{emailRedirectTo:window.location.origin + window.location.pathname}});
-    if (error) throw error;
-    otpResendAfter = Date.now() + 60000;
-    status.textContent = 'Почтаңызды жана Спам папкасын текшериңиз.';
-  } catch(error) { status.textContent = 'Код жөнөтүү катасы: ' + error.message; }
-  finally { otpBusy = false; button.disabled = false; }
-};
+$('pendingLogout').onclick = () => $('cabinetLogout').click();
 
 let linkRequestData = null;
 async function loadTeacherAccountLink() {
@@ -1002,10 +989,11 @@ async function loadTeacherAccountLink() {
   const status = $('teacherLinkStatus'); status.textContent = 'Аккаунт текшерилүүдө...';
   const profile = await client.rpc('get_my_teacher_profile');
   if (profile.error) { status.textContent = 'Профиль катасы: ' + profile.error.message; return; }
-  if (profile.data) {
+  const linked = Array.isArray(profile.data) ? profile.data[0] : profile.data;
+  if (linked?.id || linked?.teacher_id || linked?.full_name) {
     $('requestSchool').disabled = true; $('requestTeacher').disabled = true;
     $('submitTeacherLinkRequest').disabled = true;
-    status.textContent = 'Аккаунтуңуз байланышкан: ' + profile.data.full_name;
+    status.textContent = 'Аккаунтуңуз байланышкан: ' + linked.full_name;
     return;
   }
   $('requestSchool').disabled = false; $('requestTeacher').disabled = false;
@@ -1021,12 +1009,14 @@ async function loadTeacherAccountLink() {
 async function loadLinkRequestStatus() {
   const {data,error} = await client.rpc('get_my_teacher_account_request');
   if (error) { $('teacherLinkStatus').textContent = 'Арыздын абалын алуу катасы: ' + error.message; return; }
-  linkRequestData = data;
-  if (data?.status === 'pending') {
-    $('teacherLinkStatus').textContent = 'Арызыңыз администратордун кароосунда. Мектеп: ' + schoolName(data.school_id);
-    $('requestSchool').value = String(data.school_id);
+  const request = Array.isArray(data) ? data[0] : data;
+  linkRequestData = request;
+  if (request?.status === 'pending') {
+    $('teacherLinkStatus').textContent = 'Арызыңыз администратордун кароосунда. Мектеп: ' + schoolName(request.school_id);
+    $('requestSchool').value = String(request.school_id);
+    $('requestSchool').disabled = true; $('requestTeacher').disabled = true;
     $('submitTeacherLinkRequest').disabled = true;
-  } else if (data?.status === 'rejected') {
+  } else if (request?.status === 'rejected') {
     $('teacherLinkStatus').textContent = 'Мурдагы арызыңыз четке кагылган. Маалыматтарды текшерип, кайра арыз жөнөтсөңүз болот.';
     $('submitTeacherLinkRequest').disabled = false;
   } else {
@@ -1053,6 +1043,10 @@ $('submitTeacherLinkRequest').onclick = async () => {
     if (error) throw error;
     $('teacherLinkStatus').textContent = 'Арыз жөнөтүлдү. Мектеп администраторунун бекитүүсүн күтүңүз.';
     await loadLinkRequestStatus();
+    await client.auth.signOut();
+    await loadCabinet(); await updateSurveyAccess();
+    chooseAuth('login');
+    $('cabinetLoginError').textContent = 'Арыз жөнөтүлдү. Мектеп администраторунун бекитүүсүн күтүңүз.';
   } catch(error) { $('teacherLinkStatus').textContent = 'Арыз катасы: ' + error.message; button.disabled = false; }
 };
 

@@ -1,4 +1,3 @@
-```
 <!doctype html>
 <html lang="ky">
 <head>
@@ -83,7 +82,7 @@ body.preview-logo .home-hero::after{background-image:var(--preview-logo)!importa
   <button type="button" data-go="settings" data-ky="Орнотуулар" data-ru="Настройки">Орнотуулар</button>
  </nav>
  <div class="side-bottom"><label for="siteLanguage" data-ky="Тил / Язык" data-ru="Язык / Тил">Тил / Язык</label><select id="siteLanguage"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select>
- <button id="sideLogin" type="button" data-ky="Кирүү / Катталуу" data-ru="Вход / Регистрация">Кирүү / Катталуу</button>
+ <button id="sideLogin" type="button" data-ky="Кирүү" data-ru="Вход">Кирүү</button>
  <button id="sideLogout" type="button" class="hidden" data-ky="Аккаунттан чыгуу" data-ru="Выйти">Аккаунттан чыгуу</button></div>
 </aside>
 <header><h1 data-ky="Өз ара сабакка кирүү" data-ru="Взаимопосещение уроков">Өз ара сабакка кирүү</h1><p data-ky="5 негизги критерий • 3 деңгээл • Онлайн мониторинг" data-ru="5 основных критериев • 3 уровня • Онлайн-мониторинг">5 негизги критерий • 3 деңгээл • Онлайн мониторинг</p></header>
@@ -157,13 +156,11 @@ body.preview-logo .home-hero::after{background-image:var(--preview-logo)!importa
 <h2>Мугалимдин жеке кабинети</h2>
 <p class="muted">Мугалим өзүнө тиешелүү сабак талдоолорун гана көрөт. Талдоочунун аты-жөнү жашыруун сакталат.</p>
 <p id="cabinetSessionNotice" class="muted"></p>
-<div class="card" style="box-shadow:none;border:1px solid #e2e8f0">
-<h3>Жаңы мугалим катары катталуу</h3><p class="muted">Email'иңизди ырастагандан кийин кирип, мектептеги профилиңизге байланыштыруу арызын жөнөтүңүз.</p>
-<form id="teacherSignupForm"><label>Электрондук почта<input type="email" name="email" required autocomplete="email"></label><label>Сырсөз (кеминде 8 белги)<input type="password" name="password" required minlength="8" autocomplete="new-password"></label><button type="submit">Катталуу</button></form><p id="teacherSignupStatus" role="status"></p>
-<div id="signupOtpPanel" class="hidden">
-<form id="signupOtpForm"><label>Электрондук почта<input id="signupOtpEmail" type="email" required autocomplete="email"></label><label>6 орундуу ырастоо коду<input id="signupOtpCode" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><button type="submit">Кодду ырастоо</button></form>
-<button id="signupOtpResend" type="button" class="secondary">Кодду кайра жөнөтүү</button><p id="signupOtpStatus" role="status"></p></div>
-<button id="signupOtpOpen" type="button" class="secondary">Менде ырастоо коду бар</button></div>
+<div id="authChoice" style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0"><button id="chooseRegister" type="button">Катталуу</button><button id="chooseLogin" type="button">Кирүү</button></div>
+<div id="registerPanel" class="card hidden" style="box-shadow:none;border:1px solid #e2e8f0">
+<h3>Жаңы мугалим катары катталуу</h3>
+<form id="teacherSignupForm"><label>Электрондук почта<input type="email" name="email" required autocomplete="email"></label><label>Сырсөз (кеминде 8 белги)<input type="password" name="password" required minlength="8" autocomplete="new-password"></label><button id="getSignupCode" type="button">Кодду алуу</button><label>6 орундуу ырастоо коду<input id="signupOtpCode" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><button id="finishSignup" type="submit">Катталуу</button></form><p id="teacherSignupStatus" role="status"></p></div>
+<div id="loginPanel" class="hidden">
 <form id="cabinetLogin">
 <label>Электрондук почта<input type="email" name="email" autocomplete="username" required></label>
 <label>Сырсөз<input type="password" name="password" autocomplete="current-password" required></label>
@@ -178,6 +175,7 @@ body.preview-logo .home-hero::after{background-image:var(--preview-logo)!importa
 <p id="forgotPasswordStatus" role="status"></p>
 </div>
 </div>
+</div>
 <div id="passwordRecoveryCard" class="card hidden">
 <h2>Жаңы сырсөз орнотуу</h2>
 <p class="muted">Электрондук почтаңыздагы калыбына келтирүү шилтемеси аркылуу келдиңиз. Жаңы сырсөздү киргизиңиз.</p>
@@ -187,7 +185,7 @@ body.preview-logo .home-hero::after{background-image:var(--preview-logo)!importa
 <button type="submit">Жаңы сырсөздү сактоо</button>
 </form><p id="passwordRecoveryStatus" role="status"></p>
 </div>
-<div id="teacherAccountLinkPanel" class="card hidden"><h3>Мугалимдин аккаунтун байланыштыруу</h3><p class="muted">Өз мектебиңизди жана аты-жөнүңүздү тандап, администраторго арыз жөнөтүңүз. Администратор сиздин ким экениңизди текшерет.</p><label>Мектеп<select id="requestSchool"><option value="">Мектепти тандаңыз</option></select></label><label>Мугалим<select id="requestTeacher"><option value="">Мугалимди тандаңыз</option></select></label><button id="submitTeacherLinkRequest" type="button">Арыз жөнөтүү</button><p id="teacherLinkStatus" role="status"></p></div>
+<div id="teacherAccountLinkPanel" class="card hidden"><button id="pendingLogout" type="button" class="secondary">Аккаунттан чыгуу</button><h3>Мугалимдин аккаунтун байланыштыруу</h3><p class="muted">Өз мектебиңизди жана аты-жөнүңүздү тандап, администраторго арыз жөнөтүңүз. Администратор сиздин ким экениңизди текшерет.</p><label>Мектеп<select id="requestSchool"><option value="">Мектепти тандаңыз</option></select></label><label>Мугалим<select id="requestTeacher"><option value="">Мугалимди тандаңыз</option></select></label><button id="submitTeacherLinkRequest" type="button">Арыз жөнөтүү</button><p id="teacherLinkStatus" role="status"></p></div>
 <div id="cabinetDashboard" class="hidden">
 <div id="cabinetNoticeCard" class="card hidden"><h3 data-ky="Менин билдирүүлөрүм" data-ru="Мои уведомления">Менин билдирүүлөрүм</h3><div id="cabinetNoticeList"></div></div>
 <div class="card topline"><div><h2>Менин сабак талдоолорум</h2><p class="muted">Баалоолор жана сунуштар. Талдоочунун аты-жөнү көрсөтүлбөйт.</p></div><button id="cabinetLogout" class="secondary">Аккаунттан чыгуу</button></div>
@@ -316,9 +314,9 @@ window.__sabakRecoveryCallback = /(?:[?#&])(?:code|access_token|token_hash)=/.te
 </script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="app.js?v=20261126-otp1"></script>
+<script src="app.js?v=20261204-auth2"></script>
 <script src="ui.js?v=20261026-design1"></script>
-<script src="i18n.js?v=20261126-otp1"></script>
+<script src="i18n.js?v=20261204-auth2"></script>
 <script src="design-preview.js?v=20261026-v18"></script>
 <script src="notices.js?v=20261026-v12fix2"></script>
 <script>
@@ -337,4 +335,3 @@ window.__sabakRecoveryCallback = /(?:[?#&])(?:code|access_token|token_hash)=/.te
 </script>
 </body>
 </html>
-```

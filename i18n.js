@@ -1,6 +1,7 @@
 /* Presentation-safe UI localization. Does not alter form values or database data. */
 (()=>{'use strict';
 const pairs=[
+["Кодду алуу","Получить код"],
 ["6 орундуу ырастоо коду", "6-значный код подтверждения"],
 ["Кодду ырастоо", "Подтвердить код"],
 ["Кодду кайра жөнөтүү", "Отправить код повторно"],
