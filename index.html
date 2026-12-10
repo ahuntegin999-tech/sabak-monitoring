@@ -218,6 +218,8 @@ body.preview-logo .home-hero::after{background-image:var(--preview-logo)!importa
 <div id="teacherManagementPanel" class="card hidden">
 <h3>Мугалимдерди башкаруу</h3><p class="muted">Өз мектебиңиздин мугалимдерин кошуу, оңдоо, предметтерин бекитүү жана активдүүлүгүн өзгөртүү. Аккаунтту байланыштырууну мугалимдин макулдугу менен өзүнчө ишке киргизебиз.</p>
 <label>Башкарылуучу мектеп<select id="manageTeacherSchool"></select></label>
+<details style="margin:12px 0"><summary style="cursor:pointer;font-weight:bold">+ <span>Жаңы предмет кошуу</span></summary>
+<form id="addSubjectForm"><label>Предметтин аталышы<input id="newSubjectName" required minlength="2" maxlength="150"></label><p class="muted">Предмет жалпы каталогго кошулат.</p><button type="submit" id="addSubjectBtn">Предмет кошуу</button></form><p id="addSubjectStatus" role="status"></p></details>
 <label>Мугалимди издөө<input id="manageTeacherSearch" placeholder="Аты-жөнү же кызматы"></label>
 <div class="scroll"><table><thead><tr><th>Мугалим</th><th>Кызматы</th><th>Предметтери</th><th>Аккаунт</th><th>Абалы</th><th>Аракет</th></tr></thead><tbody id="manageTeachersTable"></tbody></table></div>
 <h4 id="teacherEditorTitle">Мугалим кошуу</h4>
@@ -314,9 +316,9 @@ window.__sabakRecoveryCallback = /(?:[?#&])(?:code|access_token|token_hash)=/.te
 </script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="app.js?v=20261204-auth2"></script>
+<script src="app.js?v=20261210-subject1"></script>
 <script src="ui.js?v=20261026-design1"></script>
-<script src="i18n.js?v=20261204-auth2"></script>
+<script src="i18n.js?v=20261210-subject1"></script>
 <script src="design-preview.js?v=20261026-v18"></script>
 <script src="notices.js?v=20261026-v12fix2"></script>
 <script>
