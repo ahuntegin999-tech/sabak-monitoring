@@ -898,6 +898,28 @@ function clearTeacherEditor() {
   $('editTeacherActive').checked=true;
   $('teacherEditorTitle').textContent='Мугалим кошуу';
 }
+$('addSubjectForm').onsubmit = async e => {
+  e.preventDefault(); if (!client || !isAdmin) return;
+  const schoolId = Number($('manageTeacherSchool').value);
+  const name = $('newSubjectName').value.trim();
+  const status = $('addSubjectStatus'), button = $('addSubjectBtn');
+  if (!schoolId || name.length < 2 || name.length > 150) {status.textContent='Мектепти жана предметтин аталышын текшериңиз.';return;}
+  button.disabled=true; status.textContent='Сакталууда...';
+  try {
+    const {data,error}=await client.rpc('admin_add_subject',{p_school_id:schoolId,p_name:name});
+    if(error) throw error;
+    $('newSubjectName').value='';
+    if (!managedSubjects.some(s=>String(s.id)===String(data))) {
+      managedSubjects.push({id:data,name});
+      const label=document.createElement('label');
+      const input=document.createElement('input');input.type='checkbox';input.value=String(data);input.name='managed_subject';
+      label.append(input,document.createTextNode(name));$('teacherSubjectChecks').append(label);
+    }
+    status.textContent='Предмет кошулду.';
+    try { if(Number($('schoolSelect').value)===1) await refreshDirectory(); } catch(err) { console.warn(err); }
+  } catch(error) {status.textContent='Предмет кошуу катасы: '+error.message;}
+  finally {button.disabled=false;}
+};
 $('manageTeacherSchool').onchange = refreshManagedTeachers;
 $('manageTeacherSearch').oninput = renderManagedTeachers;
 $('cancelTeacherEdit').onclick = clearTeacherEditor;
